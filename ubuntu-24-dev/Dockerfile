@@ -56,7 +56,9 @@ USER dev
 
 WORKDIR /home/dev
 
-RUN echo '/home/dev/.ssh/id_rsa' | ssh-keygen -t rsa -b 2048 -C "${USER_EMAIL}"
+# No key is generated here: a key baked into a public image is a private key
+# anyone can pull. CI bind-mounts the runner's ~/.ssh over this directory.
+RUN mkdir -m 700 /home/dev/.ssh
 RUN git config --global user.email ${USER_EMAIL}
 RUN git config --global user.name "${USER_NAME}"
 
