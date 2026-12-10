@@ -2,8 +2,6 @@ FROM ubuntu:16.04
 
 ARG TZ=America/Los_Angeles
 ARG DEBIAN_FRONTEND=noninteractive
-ARG USER_NAME="Joel Winarske"
-ARG USER_EMAIL="joel.winarske@gmail.com"
 ARG RUNNER_UID=1001
 
 USER root
@@ -49,9 +47,9 @@ USER dev
 
 WORKDIR /home/dev
 
-RUN echo '/home/dev/.ssh/id_rsa' | ssh-keygen -t rsa -b 2048 -C "${USER_EMAIL}"
-RUN git config --global user.email ${USER_EMAIL}
-RUN git config --global user.name "${USER_NAME}"
+# No SSH key is generated here: a key baked into a public image is a private
+# key anyone can pull. Mount one at run time.
+RUN mkdir -m 700 /home/dev/.ssh
 RUN git config --global credential.helper 'cache --timeout 3600'
 RUN git config --global core.autocrlf false
 RUN git config --global core.filemode false

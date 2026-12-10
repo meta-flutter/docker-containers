@@ -3,8 +3,6 @@ FROM ubuntu:20.04
 ARG CMAKE_VERSION=3.19.0
 ARG TZ=America/Los_Angeles
 ENV DEBIAN_FRONTEND=noninteractive
-ARG USER_NAME="Joel Winarske"
-ARG USER_EMAIL="joel.winarske@gmail.com"
 ARG RUNNER_USER_UID=1001
 ARG DOCKER_GROUP_GID=121
 
@@ -66,9 +64,9 @@ USER dev
 
 WORKDIR /home/dev
 
-RUN echo '/home/dev/.ssh/id_rsa' | ssh-keygen -t rsa -b 2048 -C "${USER_EMAIL}"
-RUN git config --global user.email ${USER_EMAIL}
-RUN git config --global user.name "${USER_NAME}"
+# No SSH key is generated here: a key baked into a public image is a private
+# key anyone can pull. Mount one at run time.
+RUN mkdir -m 700 /home/dev/.ssh
 
 RUN set -ex \
   && for key in C6C265324BBEBDC350B513D02D2CEF1034921684; do \

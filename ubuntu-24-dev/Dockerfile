@@ -3,8 +3,6 @@ FROM ubuntu:24.04
 ARG CMAKE_VERSION=3.31.8
 ARG TZ=America/Los_Angeles
 ENV DEBIAN_FRONTEND=noninteractive
-ARG USER_NAME="Joel Winarske"
-ARG USER_EMAIL="joel.winarske@gmail.com"
 ARG RUNNER_USER_UID=1001
 ARG DOCKER_GROUP_GID=121
 
@@ -59,8 +57,6 @@ WORKDIR /home/dev
 # No key is generated here: a key baked into a public image is a private key
 # anyone can pull. CI bind-mounts the runner's ~/.ssh over this directory.
 RUN mkdir -m 700 /home/dev/.ssh
-RUN git config --global user.email ${USER_EMAIL}
-RUN git config --global user.name "${USER_NAME}"
 
 RUN set -ex \
   && for key in C6C265324BBEBDC350B513D02D2CEF1034921684; do \
