@@ -72,13 +72,26 @@ RUN set -ex \
   && curl https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo \
   && chmod a+x /home/dev/bin/repo
 
-RUN curl -fsSLO --compressed --retry 5 --retry-max-time 120 https://cmake.org/files/v3.31/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz \
-  && curl -fsSLO --compressed --retry 5 --retry-max-time 120 https://cmake.org/files/v3.31/cmake-${CMAKE_VERSION}-SHA-256.txt.asc \
-  && curl -fsSLO --compressed --retry 5 --retry-max-time 120 https://cmake.org/files/v3.31/cmake-${CMAKE_VERSION}-SHA-256.txt \
-  && gpg --verify cmake-${CMAKE_VERSION}-SHA-256.txt.asc cmake-${CMAKE_VERSION}-SHA-256.txt \
-  && grep "cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz\$" cmake-${CMAKE_VERSION}-SHA-256.txt | sha256sum -c - \
+# CMake publishes x86_64 and aarch64 tarballs; pick the one for the platform
+# being built. A failed signature or checksum check fails the build instead of
+# producing an image without CMake. pipefail keeps a failed grep from being
+# masked by the pipe into sha256sum.
+ARG TARGETARCH
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+RUN set -e \
+  && case "${TARGETARCH}" in \
+       amd64) CMAKE_ARCH=x86_64 ;; \
+       arm64) CMAKE_ARCH=aarch64 ;; \
+       *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
+     esac \
+  && CMAKE_TGZ="cmake-${CMAKE_VERSION}-linux-${CMAKE_ARCH}.tar.gz" \
+  && curl -fsSLO --compressed --retry 5 --retry-max-time 120 "https://cmake.org/files/v3.31/${CMAKE_TGZ}" \
+  && curl -fsSLO --compressed --retry 5 --retry-max-time 120 "https://cmake.org/files/v3.31/cmake-${CMAKE_VERSION}-SHA-256.txt.asc" \
+  && curl -fsSLO --compressed --retry 5 --retry-max-time 120 "https://cmake.org/files/v3.31/cmake-${CMAKE_VERSION}-SHA-256.txt" \
+  && gpg --verify "cmake-${CMAKE_VERSION}-SHA-256.txt.asc" "cmake-${CMAKE_VERSION}-SHA-256.txt" \
+  && grep " ${CMAKE_TGZ}\$" "cmake-${CMAKE_VERSION}-SHA-256.txt" | sha256sum -c - \
   && mkdir -p /home/dev/cmake \
-  && tar xzf cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz -C /home/dev/cmake --strip-components=1 \
-  && rm -rf cmake-${CMAKE_VERSION}* || true
+  && tar xzf "${CMAKE_TGZ}" -C /home/dev/cmake --strip-components=1 \
+  && rm -f cmake-"${CMAKE_VERSION}"*
 
 RUN echo 'export PATH=/home/dev/bin:/home/dev/cmake/bin:$PATH' >> /home/dev/.bashrc

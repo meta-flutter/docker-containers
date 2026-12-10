@@ -17,22 +17,125 @@ on:
       - '.github/workflows/ubuntu24-docker.yml'
   workflow_dispatch:
 
+# Two pushes to main in quick succession would otherwise race to move the
+# :main tag, and the older one could land last. Queue them instead.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/meta-flutter/meta-flutter/ubuntu-24-dev
+  TAG: main
+  PUSH: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+
 jobs:
 
-  ubuntu-24-dev:
-    runs-on: ubuntu-latest
+  # Each platform builds natively on its own runner, so the arm64 image is not
+  # built under QEMU emulation. Each job pushes its image by digest only; the
+  # merge job then publishes one multi-arch manifest list under the tag.
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+
+    name: ubuntu-24-dev (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+
+    permissions:
+      contents: read
+      packages: write
+
     steps:
 
       - name: Checkout
         uses: actions/checkout@v7
 
-      - uses: mr-smithers-excellent/docker-build-push@v7
-        name: Build & push Docker image
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to ghcr.io
+        if: env.PUSH == 'true'
+        uses: docker/login-action@v4
         with:
-          image: meta-flutter/ubuntu-24-dev
-          tags: main
           registry: ghcr.io
-          dockerfile: ubuntu-24-dev/Dockerfile
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-          pushImage: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: ubuntu-24-dev
+          file: ubuntu-24-dev/Dockerfile
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=${{ env.PUSH }}
+
+      - name: Export digest
+        if: env.PUSH == 'true'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/digests"
+          touch "${RUNNER_TEMP}/digests/${DIGEST#sha256:}"
+
+      - name: Upload digest
+        if: env.PUSH == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: digests-${{ matrix.runner }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+
+      - name: Download digests
+        uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-*
+          merge-multiple: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create and push manifest list
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          set -euo pipefail
+          refs=()
+          for d in *; do refs+=("${IMAGE}@sha256:${d}"); done
+          if [ "${#refs[@]}" -ne 2 ]; then
+            echo "::error::expected 2 platform digests, found ${#refs[@]}"
+            exit 1
+          fi
+          docker buildx imagetools create -t "${IMAGE}:${TAG}" "${refs[@]}"
+
+      - name: Inspect
+        run: docker buildx imagetools inspect "${IMAGE}:${TAG}"
