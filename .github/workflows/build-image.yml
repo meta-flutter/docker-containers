@@ -4,8 +4,9 @@ name: build-image
 # Each per-image workflow calls this with the image name and its directory.
 #
 # Each platform builds natively on its own GitHub-hosted runner, never under
-# QEMU, and pushes by digest only. The merge job then publishes one manifest
-# list under every tag. Pull requests build every platform without pushing.
+# QEMU, is smoke tested with tests/smoke-test.sh, and only then pushed by
+# digest. The merge job then publishes one manifest list under every tag.
+# Pull requests build and test every platform without pushing.
 #
 # Tags:
 #   :main         pushes to main, scheduled rebuilds and manual runs on main
@@ -80,6 +81,39 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Build the image into the local Docker store and test it before
+      # anything is pushed, so an image that fails is never published, even
+      # by digest. The push build below reuses this build's cache.
+      - name: Build for the smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.context }}/Dockerfile
+          platforms: ${{ matrix.platform }}
+          load: true
+          tags: smoke-test/${{ inputs.image }}:local
+          provenance: false
+          sbom: false
+
+      # bash --noprofile --norc, like GitHub Actions run steps, so the test
+      # sees the PATH a CI job would.
+      - name: Smoke test
+        env:
+          IMAGE_NAME: ${{ inputs.image }}
+        run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}/tests/smoke-test.sh:/smoke-test.sh:ro" \
+            --entrypoint bash "smoke-test/${IMAGE_NAME}:local" \
+            --noprofile --norc /smoke-test.sh "${IMAGE_NAME}"
+
+      # The larger images are several GB; drop the local copy before the push
+      # build exports another.
+      - name: Remove the smoke test image
+        if: always()
+        env:
+          IMAGE_NAME: ${{ inputs.image }}
+        run: docker image rm -f "smoke-test/${IMAGE_NAME}:local" || true
 
       - name: Build and push by digest
         id: build
