@@ -1,0 +1,14 @@
+# Fail on errors and warnings; report info-level findings without failing.
+failure-threshold: warning
+ignored:
+  # Pinning every apt package version would freeze these images on one
+  # snapshot of the archive; they are rebuilt to pick up updates instead.
+  - DL3008
+  # Same reasoning for the few pip installs.
+  - DL3013
+  # Recommends are kept on purpose: the Yocto host package list assumes them,
+  # and dropping them removes things like the compiler python3-pip pulls in.
+  - DL3015
+  # Images other than ubuntu-22-dev and ubuntu-24-dev keep the apt lists on
+  # purpose: their users install more packages at run time.
+  - DL3009

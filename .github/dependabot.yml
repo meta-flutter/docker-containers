@@ -1,0 +1,32 @@
+version: 2
+updates:
+  # Workflow actions are pinned by commit SHA; this keeps the pins current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - '*'
+
+  # Base images are pinned by digest; this moves each pin when its tag is
+  # republished, which is how security updates to the base layer arrive.
+  - package-ecosystem: docker
+    directories:
+      - /ubuntu-16-dev
+      - /ubuntu-18-dev
+      - /ubuntu-20-dev
+      - /ubuntu-20-user
+      - /ubuntu-22-dev
+      - /ubuntu-22-user
+      - /ubuntu-24-dev
+      - /ubuntu-24-user
+    schedule:
+      interval: weekly
+    ignore:
+      # Stay on each image's Ubuntu release; only the digest should move.
+      - dependency-name: ubuntu
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor

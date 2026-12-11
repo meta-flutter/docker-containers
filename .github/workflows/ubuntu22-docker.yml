@@ -1,0 +1,45 @@
+name: ubuntu22-docker-build
+
+on:
+  push:
+    branches:
+      - 'main'
+    paths:
+      - 'ubuntu-22-dev/**'
+      - '.github/workflows/ubuntu22-docker.yml'
+      - '.github/workflows/build-image.yml'
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - 'main'
+    paths:
+      - 'ubuntu-22-dev/**'
+      - '.github/workflows/ubuntu22-docker.yml'
+      - '.github/workflows/build-image.yml'
+  # Weekly rebuild so the image picks up Ubuntu security updates even when
+  # nothing here changes. meta-flutter CI pulls this image.
+  schedule:
+    - cron: '47 9 * * 1'
+  workflow_dispatch:
+
+# Two runs on main in quick succession would otherwise race to move the tag,
+# and the older one could land last. Queue them; only pull requests cancel.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+
+  ubuntu-22-dev:
+    uses: ./.github/workflows/build-image.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      image: ubuntu-22-dev
+      context: ubuntu-22-dev
+      arm64: true
