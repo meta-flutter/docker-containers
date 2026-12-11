@@ -70,12 +70,15 @@ RUN pip3 install virtualenv
 
 # Runner user, with passwordless sudo through a drop-in rather than by
 # replacing /etc/sudoers, which would lose secure_path and env_reset.
+# verifypw=any: the stock %sudo rule in /etc/sudoers still asks for a
+# password, and with the default verifypw=all, sudo -v would too.
 RUN adduser --disabled-password --gecos '' -u "${RUNNER_USER_UID}" dev \
   && groupadd docker --gid "${DOCKER_GROUP_GID}" \
   && usermod -aG sudo,docker dev \
   && printf '%s\n' \
        '%sudo ALL=(ALL:ALL) NOPASSWD:ALL' \
        'Defaults env_keep += "DEBIAN_FRONTEND"' \
+       'Defaults verifypw=any' \
        > /etc/sudoers.d/dev \
   && chmod 0440 /etc/sudoers.d/dev \
   && visudo -cf /etc/sudoers.d/dev
