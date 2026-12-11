@@ -13,7 +13,6 @@ Container images for meta-flutter CI and development, published to
 | `ubuntu-22-user` | Ubuntu 22.04 | amd64, arm64 | Minimal runner user image | Active |
 | `ubuntu-20-dev` | Ubuntu 20.04 | amd64 | Yocto build host | End of life |
 | `ubuntu-20-user` | Ubuntu 20.04 | amd64 | Minimal runner user image | End of life |
-| `ubuntu-20-user-wa` | Ubuntu 20.04 | amd64 | Runner image with workspace-automation set up | End of life |
 | `ubuntu-18-dev` | Ubuntu 18.04 | amd64 | Yocto build host | End of life |
 | `ubuntu-16-dev` | Ubuntu 16.04 | amd64 | Yocto build host | End of life |
 

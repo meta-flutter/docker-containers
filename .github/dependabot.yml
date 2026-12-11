@@ -18,7 +18,6 @@ updates:
       - /ubuntu-18-dev
       - /ubuntu-20-dev
       - /ubuntu-20-user
-      - /ubuntu-20-user-wa
       - /ubuntu-22-dev
       - /ubuntu-22-user
       - /ubuntu-24-dev
