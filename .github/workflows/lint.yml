@@ -1,7 +1,8 @@
 name: lint
 
-# actionlint for the workflows and hadolint for the Dockerfiles. Both come
-# from pinned PyPI wheels that wrap the upstream release binaries.
+# actionlint for the workflows, hadolint for the Dockerfiles and shellcheck
+# for the test scripts, all from pinned PyPI wheels that wrap the upstream
+# release binaries.
 
 on:
   push:
@@ -31,10 +32,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install linters
-        run: python3 -m pip install --user actionlint-py==1.7.12.25 hadolint-bin==2.15.1
+        run: python3 -m pip install --user actionlint-py==1.7.12.25 hadolint-bin==2.15.1 \
+            shellcheck-py==0.11.0.1
 
+      # actionlint also runs shellcheck on every run: block once shellcheck
+      # is installed.
       - name: actionlint
         run: actionlint
+
+      - name: shellcheck
+        run: shellcheck tests/*.sh
 
       - name: hadolint
         run: |

@@ -8,6 +8,7 @@ on:
       - 'ubuntu-24-dev/**'
       - '.github/workflows/ubuntu24-docker.yml'
       - '.github/workflows/build-image.yml'
+      - 'tests/smoke-test.sh'
     tags:
       - 'v*'
   pull_request:
@@ -17,6 +18,7 @@ on:
       - 'ubuntu-24-dev/**'
       - '.github/workflows/ubuntu24-docker.yml'
       - '.github/workflows/build-image.yml'
+      - 'tests/smoke-test.sh'
   # Weekly rebuild so the image picks up Ubuntu security updates even when
   # nothing here changes. meta-flutter CI pulls this image.
   schedule:

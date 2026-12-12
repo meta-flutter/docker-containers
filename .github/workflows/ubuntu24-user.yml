@@ -8,6 +8,7 @@ on:
       - 'ubuntu-24-user/**'
       - '.github/workflows/ubuntu24-user.yml'
       - '.github/workflows/build-image.yml'
+      - 'tests/smoke-test.sh'
     tags:
       - 'v*'
   pull_request:
@@ -17,6 +18,7 @@ on:
       - 'ubuntu-24-user/**'
       - '.github/workflows/ubuntu24-user.yml'
       - '.github/workflows/build-image.yml'
+      - 'tests/smoke-test.sh'
   workflow_dispatch:
 
 # Two runs on main in quick succession would otherwise race to move the tag,

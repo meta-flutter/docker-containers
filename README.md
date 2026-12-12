@@ -47,7 +47,17 @@ it, through `/etc/sudoers.d/dev`.
 
 Each image has a workflow, `.github/workflows/ubuntuNN-*.yml`, that calls the
 shared `.github/workflows/build-image.yml`. Every platform is built natively
-on its own GitHub-hosted runner. Pull requests build without pushing.
+on its own GitHub-hosted runner, then run through `tests/smoke-test.sh`
+before it is pushed; an image that fails the smoke test is not published.
+Pull requests build and test without pushing.
+
+To smoke test a local build:
+
+```sh
+docker run --rm -v "$PWD/tests/smoke-test.sh:/smoke-test.sh:ro" \
+  --entrypoint bash ubuntu-24-dev --noprofile --norc \
+  /smoke-test.sh ubuntu-24-dev
+```
 
 To build locally:
 
@@ -56,8 +66,8 @@ docker build -t ubuntu-24-dev ubuntu-24-dev
 ```
 
 To add an image, add `<image>/Dockerfile`, copy one of the image workflows
-and change its name, paths and `image`/`context` inputs, and add the
-directory to `.github/dependabot.yml`.
+and change its name, paths and `image`/`context` inputs, add a case for it
+to `tests/smoke-test.sh`, and add the directory to `.github/dependabot.yml`.
 
 ## Maintenance
 
@@ -66,4 +76,4 @@ directory to `.github/dependabot.yml`.
   checked against pinned checksums or fingerprints. When an upstream file
   changes, the build fails at that step; review the new file and update the
   pinned value in the Dockerfile.
-- `lint.yml` runs actionlint and hadolint on every pull request.
+- `lint.yml` runs actionlint, hadolint and shellcheck on every pull request.
