@@ -1,7 +1,7 @@
 # Minimal runner user image on Ubuntu 22.04.
 # Published for linux/amd64 and linux/arm64.
 # Dependabot moves the base image digest.
-FROM ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+FROM ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
 
 ENV DEBIAN_FRONTEND=noninteractive
 ARG RUNNER_USER_UID=1001
